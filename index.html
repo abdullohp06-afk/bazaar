@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>World Bazaar Tycoon</title>
+<style>
+:root{--bg:#0b0f17;--card:#141a26;--line:#24304a;--text:#f5f5f7;--muted:#a1a1a6;--accent:#ffb020;--ok:#5ad17a;--r:12px;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--bg);color:var(--text);font-family:var(--font);-webkit-tap-highlight-color:transparent}
+main{max-width:480px;margin:0 auto;padding:16px 16px 32px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.market{font-size:14px;color:var(--muted)}
+.cash{font-size:40px;font-weight:700;letter-spacing:-.02em;margin-top:4px}
+.rate{font-size:14px;color:var(--ok)}
+.lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;font-size:16px;min-height:44px}
+.stall{margin:24px auto;display:block;width:220px;height:220px;border-radius:50%;border:0;font-size:96px;cursor:pointer;background:radial-gradient(circle at 50% 35%,#3a2a10,#1d150a);box-shadow:0 0 0 2px var(--accent),0 16px 32px rgba(255,176,32,.15);transition:transform 100ms cubic-bezier(.25,.46,.45,.94)}
+.stall:active{transform:scale(.94)}
+.hint{text-align:center;color:var(--muted);font-size:14px;margin-top:-8px}
+h2{font-size:16px;margin:24px 0 8px;color:var(--muted);font-weight:600}
+.item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:8px}
+.emoji{font-size:32px;width:40px;text-align:center}
+.info{flex:1;min-width:0}
+.name{font-weight:600}
+.sub{font-size:13px;color:var(--muted)}
+button.buy{min-width:96px;min-height:44px;border-radius:var(--r);border:0;background:var(--accent);color:#1d1d1f;font-weight:700;font-size:15px;cursor:pointer;transition:opacity 100ms}
+button.buy:disabled{background:#2a3348;color:#6e7891;cursor:not-allowed}
+button.buy:not(:disabled):hover{opacity:.9}
+button:focus-visible,select:focus-visible{outline:2px solid #0071e3;outline-offset:2px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--card);border:1px solid var(--accent);border-radius:var(--r);padding:12px 16px;max-width:90vw;text-align:center;opacity:0;transition:opacity 200ms;pointer-events:none}
+.toast.on{opacity:1}
+.float{position:fixed;color:var(--accent);font-weight:700;pointer-events:none;animation:up 600ms ease-out forwards}
+@keyframes up{to{transform:translateY(-60px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.stall,.toast{transition:none}.float{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><div class="market" id="market"></div><div class="cash" id="cash">$0</div><div class="rate" id="rate"></div></div>
+    <select class="lang" id="lang" aria-label="Language"><option value="en">EN</option><option value="ru">RU</option><option value="uz">UZ</option></select>
+  </header>
+  <button class="stall" id="stall" aria-label="Sell">🏪</button>
+  <div class="hint" id="hint"></div>
+  <h2 id="goodsTitle"></h2><div id="goods"></div>
+  <h2 id="marketsTitle"></h2><div id="markets"></div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+// Goods: price grows 15% per unit bought (classic idle curve); income is per second.
+const GOODS = [
+  { id: 'tea', e: '🍵', cost: 15, inc: 0.5, n: { en: 'Green tea', ru: 'Зелёный чай', uz: "Ko'k choy" } },
+  { id: 'bread', e: '🫓', cost: 100, inc: 3, n: { en: 'Flatbread', ru: 'Лепёшки', uz: 'Non' } },
+  { id: 'spice', e: '🌶️', cost: 1100, inc: 20, n: { en: 'Spices', ru: 'Специи', uz: 'Ziravorlar' } },
+  { id: 'silk', e: '🧣', cost: 12000, inc: 120, n: { en: 'Silk scarves', ru: 'Шёлковые платки', uz: 'Ipak ro\'mollar' } },
+  { id: 'carpet', e: '🧶', cost: 130000, inc: 800, n: { en: 'Carpets', ru: 'Ковры', uz: 'Gilamlar' } },
+  { id: 'gold', e: '💍', cost: 1400000, inc: 5000, n: { en: 'Jewelry', ru: 'Украшения', uz: 'Zargarlik' } },
+]
+// Each market multiplies all income. Order is the trade route.
+const MARKETS = [
+  { e: '🏺', cost: 0, mult: 1, n: { en: 'Chorsu, Tashkent', ru: 'Чорсу, Ташкент', uz: 'Chorsu, Toshkent' } },
+  { e: '🕌', cost: 50000, mult: 2, n: { en: 'Grand Bazaar, Istanbul', ru: 'Гранд-базар, Стамбул', uz: 'Katta bozor, Istanbul' } },
+  { e: '🐪', cost: 1000000, mult: 4, n: { en: 'Jemaa el-Fna, Marrakech', ru: 'Джема-эль-Фна, Марракеш', uz: 'Jamo al-Fna, Marrakesh' } },
+  { e: '🛕', cost: 25000000, mult: 8, n: { en: 'Chatuchak, Bangkok', ru: 'Чатучак, Бангкок', uz: 'Chatuchak, Bangkok' } },
+  { e: '🌮', cost: 600000000, mult: 16, n: { en: 'La Merced, Mexico City', ru: 'Ла-Мерсед, Мехико', uz: 'La Mersed, Mexiko' } },
+  { e: '💂', cost: 15e9, mult: 32, n: { en: 'Camden Market, London', ru: 'Кэмден, Лондон', uz: 'Kemden, London' } },
+]
+const T = {
+  en: { goods: 'Goods', markets: 'Trade route', hint: 'Tap the stall to sell', ps: '/sec', tap: 'per tap', own: 'owned', open: 'Open', here: 'You are here', back: 'While you were away you earned', moved: 'New market! All income ×' },
+  ru: { goods: 'Товары', markets: 'Торговый путь', hint: 'Нажимай на лавку, чтобы продавать', ps: '/сек', tap: 'за нажатие', own: 'есть', open: 'Открыть', here: 'Вы здесь', back: 'Пока вас не было, лавка заработала', moved: 'Новый рынок! Весь доход ×' },
+  uz: { goods: 'Mollar', markets: "Savdo yo'li", hint: "Sotish uchun do'konni bosing", ps: '/sek', tap: 'bir bosishda', own: 'bor', open: 'Ochish', here: 'Siz shu yerdasiz', back: "Siz yo'qligingizda do'kon ishlab topdi", moved: 'Yangi bozor! Butun daromad ×' },
+}
+const OFFLINE_CAP = 8 * 3600 // seconds: idle earnings stop after 8 hours so returning daily matters
+
+const price = (g, owned) => Math.ceil(g.cost * 1.15 ** owned)
+const income = (s) => GOODS.reduce((sum, g) => sum + g.inc * (s.owned[g.id] || 0), 0) * MARKETS[s.market].mult
+const perTap = (s) => Math.max(1, income(s) * 0.05)
+const offline = (s, now) => income(s) * Math.min(OFFLINE_CAP, Math.max(0, (now - s.saved) / 1000))
+function fmt(x) {
+  if (x < 1000) return '$' + (x < 10 ? x.toFixed(1).replace(/\.0$/, '') : Math.floor(x))
+  const u = ['K', 'M', 'B', 'T', 'Q']; let i = -1
+  while (x >= 1000 && i < u.length - 1) { x /= 1000; i++ }
+  return '$' + (x < 100 ? x.toFixed(1).replace(/\.0$/, '') : Math.floor(x)) + u[i]
+}
+
+const tgApp = window.Telegram?.WebApp
+const KEY = 'bazaar-v1'
+let s = { cash: 0, owned: {}, market: 0, saved: Date.now(), lang: '' }
+try { Object.assign(s, JSON.parse(localStorage.getItem(KEY) || '{}')) } catch {}
+if (!T[s.lang]) {
+  const l = (tgApp?.initDataUnsafe?.user?.language_code || navigator.language || 'en').slice(0, 2)
+  s.lang = T[l] ? l : ['ru', 'uk', 'be', 'kk', 'ky', 'tg'].includes(l) ? 'ru' : 'en'
+}
+const save = () => { s.saved = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(s)) } catch {} }
+const $ = (id) => document.getElementById(id)
+
+function toast(text) {
+  const el = $('toast'); el.textContent = text; el.classList.add('on')
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2500)
+}
+function render() {
+  const t = T[s.lang], m = MARKETS[s.market]
+  document.documentElement.lang = s.lang
+  $('lang').value = s.lang
+  $('market').textContent = `${m.e} ${m.n[s.lang]}`
+  $('cash').textContent = fmt(s.cash)
+  $('rate').textContent = `+${fmt(income(s))}${t.ps} · +${fmt(perTap(s))} ${t.tap}`
+  $('hint').textContent = t.hint
+  $('goodsTitle').textContent = t.goods
+  $('marketsTitle').textContent = t.markets
+  $('goods').innerHTML = GOODS.map((g) => {
+    const n = s.owned[g.id] || 0, p = price(g, n)
+    return `<div class="item"><div class="emoji">${g.e}</div><div class="info"><div class="name">${g.n[s.lang]}</div><div class="sub">${t.own}: ${n} · +${fmt(g.inc * m.mult)}${t.ps}</div></div><button class="buy" data-good="${g.id}" ${s.cash < p ? 'disabled' : ''}>${fmt(p)}</button></div>`
+  }).join('')
+  $('markets').innerHTML = MARKETS.map((mk, i) => {
+    const btn = i === s.market ? `<button class="buy" disabled>${t.here}</button>` : i === s.market + 1
+      ? `<button class="buy" data-market="${i}" ${s.cash < mk.cost ? 'disabled' : ''}>${fmt(mk.cost)}</button>` : ''
+    return i > s.market + 1 ? '' : `<div class="item"><div class="emoji">${mk.e}</div><div class="info"><div class="name">${mk.n[s.lang]}</div><div class="sub">×${mk.mult}</div></div>${btn}</div>`
+  }).join('')
+}
+$('stall').addEventListener('click', (e) => {
+  const v = perTap(s); s.cash += v
+  const f = document.createElement('div'); f.className = 'float'; f.textContent = '+' + fmt(v)
+  f.style.left = e.clientX - 20 + 'px'; f.style.top = e.clientY - 20 + 'px'
+  document.body.appendChild(f); setTimeout(() => f.remove(), 700)
+  tgApp?.HapticFeedback?.impactOccurred('light')
+  render()
+})
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button.buy'); if (!b || b.disabled) return
+  if (b.dataset.good) {
+    const g = GOODS.find((x) => x.id === b.dataset.good), p = price(g, s.owned[g.id] || 0)
+    if (s.cash >= p) { s.cash -= p; s.owned[g.id] = (s.owned[g.id] || 0) + 1 }
+  } else if (b.dataset.market) {
+    const i = +b.dataset.market
+    if (i === s.market + 1 && s.cash >= MARKETS[i].cost) { s.cash -= MARKETS[i].cost; s.market = i; toast(`${MARKETS[i].e} ${T[s.lang].moved}${MARKETS[i].mult}`) }
+  }
+  save(); render()
+})
+$('lang').addEventListener('change', (e) => { s.lang = e.target.value; save(); render() })
+
+const earned = offline(s, Date.now())
+if (earned >= 1) { s.cash += earned; setTimeout(() => toast(`${T[s.lang].back} ${fmt(earned)}`), 300) }
+let last = performance.now()
+setInterval(() => { const now = performance.now(); s.cash += income(s) * (now - last) / 1000; last = now; render() }, 250)
+setInterval(save, 5000)
+addEventListener('visibilitychange', save)
+tgApp?.ready(); tgApp?.expand()
+render()
+
+// Self-check: open with #test, results in the console.
+if (location.hash === '#test') {
+  const z = { cash: 0, owned: { tea: 2 }, market: 1, saved: 0 }
+  console.assert(price(GOODS[0], 0) === 15 && price(GOODS[0], 1) === 18, 'price curve')
+  console.assert(income(z) === 2, 'income = 2 tea × 0.5 × market 2')
+  console.assert(offline(z, 3600 * 1000) === 7200 && offline(z, 99 * 3600 * 1000) === 2 * OFFLINE_CAP, 'offline cap')
+  console.assert(offline({ ...z, saved: 5000 }, 1000) === 0, 'clock going back earns nothing')
+  console.assert(fmt(0) === '$0' && fmt(1500) === '$1.5K' && fmt(2.5e9) === '$2.5B' && fmt(999) === '$999', 'fmt')
+  console.log('bazaar selftest done')
+}
+</script>
+</body>
+</html>
