@@ -5,33 +5,61 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>World Bazaar Tycoon</title>
 <style>
-:root{--bg:#0b0f17;--card:#141a26;--line:#24304a;--text:#f5f5f7;--muted:#a1a1a6;--accent:#ffb020;--ok:#5ad17a;--r:12px;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+:root{--bg:#0a0e16;--card:rgba(255,255,255,.05);--line:rgba(255,255,255,.09);--text:#f5f5f7;--muted:#a7adbb;--accent:#ffb020;--accent2:#ff7a18;--ok:#5ad17a;--r:16px;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body[data-m="0"]{--accent:#3ec6e0;--accent2:#1f7fd1}
+body[data-m="1"]{--accent:#ff5d73;--accent2:#c2185b}
+body[data-m="2"]{--accent:#ff8a3d;--accent2:#c84b11}
+body[data-m="3"]{--accent:#ffd23f;--accent2:#e09f00}
+body[data-m="4"]{--accent:#ff6ec7;--accent2:#9b4dff}
+body[data-m="5"]{--accent:#6aa8ff;--accent2:#3d5afe}
 *{box-sizing:border-box;margin:0}
-html,body{background:var(--bg);color:var(--text);font-family:var(--font);-webkit-tap-highlight-color:transparent}
-main{max-width:480px;margin:0 auto;padding:16px 16px 32px}
-header{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.market{font-size:14px;color:var(--muted)}
-.cash{font-size:40px;font-weight:700;letter-spacing:-.02em;margin-top:4px}
-.rate{font-size:14px;color:var(--ok)}
-.lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;font-size:16px;min-height:44px}
-.stall{margin:24px auto;display:block;width:220px;height:220px;border-radius:50%;border:0;font-size:96px;cursor:pointer;background:radial-gradient(circle at 50% 35%,#3a2a10,#1d150a);box-shadow:0 0 0 2px var(--accent),0 16px 32px rgba(255,176,32,.15);transition:transform 100ms cubic-bezier(.25,.46,.45,.94)}
-.stall:active{transform:scale(.94)}
-.hint{text-align:center;color:var(--muted);font-size:14px;margin-top:-8px}
-h2{font-size:16px;margin:24px 0 8px;color:var(--muted);font-weight:600}
-.item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:8px}
-.emoji{font-size:32px;width:40px;text-align:center}
+html{background:var(--bg)}
+body{min-height:100vh;color:var(--text);font-family:var(--font);-webkit-tap-highlight-color:transparent;
+ background:radial-gradient(120% 60% at 50% 0%,color-mix(in srgb,var(--accent2) 35%,transparent),transparent 70%),
+ repeating-conic-gradient(from 45deg at 50% 50%,rgba(255,255,255,.025) 0 25%,transparent 0 50%) 0 0/28px 28px,var(--bg);
+ transition:background 300ms}
+main{max-width:480px;margin:0 auto;padding:16px 16px 40px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.market{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.cash{font-size:44px;font-weight:800;letter-spacing:-.03em;margin-top:4px;font-variant-numeric:tabular-nums;
+ background:linear-gradient(180deg,#fff,color-mix(in srgb,var(--accent) 60%,#fff));-webkit-background-clip:text;background-clip:text;color:transparent}
+.rate{display:inline-block;margin-top:4px;font-size:13px;color:var(--ok);background:rgba(90,209,122,.1);border:1px solid rgba(90,209,122,.25);border-radius:999px;padding:4px 10px}
+.lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:16px;min-height:44px;backdrop-filter:blur(8px)}
+.lang option{background:#141a26}
+.stage{position:relative;width:240px;height:240px;margin:24px auto 8px}
+.ring{position:absolute;inset:0;border-radius:50%;border:2px dashed color-mix(in srgb,var(--accent) 55%,transparent);animation:spin 24s linear infinite}
+.stall{position:absolute;inset:16px;border-radius:50%;border:0;font-size:96px;cursor:pointer;
+ background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--accent) 45%,#1a1206),#120c05 70%);
+ box-shadow:0 0 0 3px var(--accent),0 0 48px color-mix(in srgb,var(--accent) 45%,transparent),inset 0 -12px 24px rgba(0,0,0,.4);
+ transition:transform 100ms cubic-bezier(.25,.46,.45,.94)}
+.stall:active{transform:scale(.93)}
+.stall.pop{animation:pop 180ms ease-out}
+.hint{text-align:center;color:var(--muted);font-size:14px}
+.route{margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.route .row{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:8px}
+.bar{height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width 250ms}
+h2{font-size:13px;margin:24px 0 8px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.item{position:relative;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:8px;overflow:hidden;backdrop-filter:blur(8px)}
+.item .fill{position:absolute;left:0;bottom:0;height:3px;width:0;background:linear-gradient(90deg,var(--accent2),var(--accent));opacity:.8;transition:width 250ms}
+.item.locked .emoji{filter:grayscale(1) brightness(.6)}
+.emoji{font-size:28px;width:48px;height:48px;display:grid;place-items:center;border-radius:12px;background:color-mix(in srgb,var(--accent) 14%,transparent);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent)}
 .info{flex:1;min-width:0}
-.name{font-weight:600}
-.sub{font-size:13px;color:var(--muted)}
-button.buy{min-width:96px;min-height:44px;border-radius:var(--r);border:0;background:var(--accent);color:#1d1d1f;font-weight:700;font-size:15px;cursor:pointer;transition:opacity 100ms}
-button.buy:disabled{background:#2a3348;color:#6e7891;cursor:not-allowed}
-button.buy:not(:disabled):hover{opacity:.9}
-button:focus-visible,select:focus-visible{outline:2px solid #0071e3;outline-offset:2px}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--card);border:1px solid var(--accent);border-radius:var(--r);padding:12px 16px;max-width:90vw;text-align:center;opacity:0;transition:opacity 200ms;pointer-events:none}
-.toast.on{opacity:1}
-.float{position:fixed;color:var(--accent);font-weight:700;pointer-events:none;animation:up 600ms ease-out forwards}
-@keyframes up{to{transform:translateY(-60px);opacity:0}}
-@media (prefers-reduced-motion:reduce){.stall,.toast{transition:none}.float{display:none}}
+.name{font-weight:650;font-size:16px}
+.sub{font-size:13px;color:var(--muted);margin-top:2px}
+.count{display:inline-block;min-width:22px;text-align:center;font-weight:700;color:var(--text);background:rgba(255,255,255,.08);border-radius:6px;padding:0 4px;margin-right:4px}
+button.buy{min-width:96px;min-height:44px;border-radius:12px;border:0;background:linear-gradient(180deg,var(--accent),var(--accent2));color:#140d02;font-weight:800;font-size:15px;cursor:pointer;font-variant-numeric:tabular-nums;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 35%,transparent);transition:transform 100ms,filter 100ms}
+button.buy:not(:disabled):hover{filter:brightness(1.08)}
+button.buy:not(:disabled):active{transform:scale(.96)}
+button.buy:disabled{background:rgba(255,255,255,.07);color:#7d8598;box-shadow:none;cursor:not-allowed}
+button:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,12px);background:#141a26;border:1px solid var(--accent);border-radius:14px;padding:12px 16px;max-width:90vw;text-align:center;opacity:0;transition:opacity 200ms,transform 200ms;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.float{position:fixed;color:var(--accent);font-weight:800;font-size:18px;text-shadow:0 2px 8px rgba(0,0,0,.6);pointer-events:none;animation:up 600ms ease-out forwards}
+@keyframes up{to{transform:translateY(-70px);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pop{50%{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.float{display:none}}
 </style>
 </head>
 <body>
@@ -40,8 +68,9 @@ button:focus-visible,select:focus-visible{outline:2px solid #0071e3;outline-offs
     <div><div class="market" id="market"></div><div class="cash" id="cash">$0</div><div class="rate" id="rate"></div></div>
     <select class="lang" id="lang" aria-label="Language"><option value="en">EN</option><option value="ru">RU</option><option value="uz">UZ</option></select>
   </header>
-  <button class="stall" id="stall" aria-label="Sell">🏪</button>
+  <div class="stage"><div class="ring"></div><button class="stall" id="stall" aria-label="Sell">🏪</button></div>
   <div class="hint" id="hint"></div>
+  <div class="route" id="route"><div class="row"><span id="nextName"></span><span id="nextPct"></span></div><div class="bar"><i id="nextBar"></i></div></div>
   <h2 id="goodsTitle"></h2><div id="goods"></div>
   <h2 id="marketsTitle"></h2><div id="markets"></div>
 </main>
@@ -98,31 +127,51 @@ function toast(text) {
   const el = $('toast'); el.textContent = text; el.classList.add('on')
   clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2500)
 }
-function render() {
+let built = ''
+function build() {
   const t = T[s.lang], m = MARKETS[s.market]
+  $('goods').innerHTML = GOODS.map((g) => `<div class="item" id="g-${g.id}"><div class="emoji">${g.e}</div><div class="info"><div class="name">${g.n[s.lang]}</div><div class="sub"><span class="count"></span>+${fmt(g.inc * m.mult)}${t.ps}</div></div><button class="buy" data-good="${g.id}"></button><div class="fill"></div></div>`).join('')
+  $('markets').innerHTML = MARKETS.map((mk, i) => {
+    const btn = i === s.market ? `<button class="buy" disabled>${t.here}</button>` : i === s.market + 1 ? `<button class="buy" data-market="${i}">${fmt(mk.cost)}</button>` : ''
+    return i > s.market + 1 ? '' : `<div class="item"><div class="emoji">${mk.e}</div><div class="info"><div class="name">${mk.n[s.lang]}</div><div class="sub">×${mk.mult}</div></div>${btn}</div>`
+  }).join('')
+}
+function render() {
+  const t = T[s.lang], m = MARKETS[s.market], key = s.lang + s.market + JSON.stringify(s.owned)
+  if (key !== built) { built = key; build() }
   document.documentElement.lang = s.lang
+  document.body.dataset.m = s.market
   $('lang').value = s.lang
   $('market').textContent = `${m.e} ${m.n[s.lang]}`
+  $('stall').textContent = m.e
   $('cash').textContent = fmt(s.cash)
   $('rate').textContent = `+${fmt(income(s))}${t.ps} · +${fmt(perTap(s))} ${t.tap}`
   $('hint').textContent = t.hint
   $('goodsTitle').textContent = t.goods
   $('marketsTitle').textContent = t.markets
-  $('goods').innerHTML = GOODS.map((g) => {
-    const n = s.owned[g.id] || 0, p = price(g, n)
-    return `<div class="item"><div class="emoji">${g.e}</div><div class="info"><div class="name">${g.n[s.lang]}</div><div class="sub">${t.own}: ${n} · +${fmt(g.inc * m.mult)}${t.ps}</div></div><button class="buy" data-good="${g.id}" ${s.cash < p ? 'disabled' : ''}>${fmt(p)}</button></div>`
-  }).join('')
-  $('markets').innerHTML = MARKETS.map((mk, i) => {
-    const btn = i === s.market ? `<button class="buy" disabled>${t.here}</button>` : i === s.market + 1
-      ? `<button class="buy" data-market="${i}" ${s.cash < mk.cost ? 'disabled' : ''}>${fmt(mk.cost)}</button>` : ''
-    return i > s.market + 1 ? '' : `<div class="item"><div class="emoji">${mk.e}</div><div class="info"><div class="name">${mk.n[s.lang]}</div><div class="sub">×${mk.mult}</div></div>${btn}</div>`
-  }).join('')
+  for (const g of GOODS) {
+    const n = s.owned[g.id] || 0, p = price(g, n), row = $('g-' + g.id), b = row.querySelector('button')
+    row.querySelector('.count').textContent = n
+    b.textContent = fmt(p); b.disabled = s.cash < p
+    row.classList.toggle('locked', n === 0 && s.cash < p)
+    row.querySelector('.fill').style.width = Math.min(100, s.cash / p * 100) + '%'
+  }
+  const nb = document.querySelector('[data-market]'), next = MARKETS[s.market + 1]
+  if (nb) nb.disabled = s.cash < next.cost
+  $('route').hidden = !next
+  if (next) {
+    const pct = Math.min(100, s.cash / next.cost * 100)
+    $('nextName').textContent = `${next.e} ${next.n[s.lang]}`
+    $('nextPct').textContent = Math.floor(pct) + '%'
+    $('nextBar').style.width = pct + '%'
+  }
 }
 $('stall').addEventListener('click', (e) => {
   const v = perTap(s); s.cash += v
   const f = document.createElement('div'); f.className = 'float'; f.textContent = '+' + fmt(v)
   f.style.left = e.clientX - 20 + 'px'; f.style.top = e.clientY - 20 + 'px'
   document.body.appendChild(f); setTimeout(() => f.remove(), 700)
+  const st = $('stall'); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop')
   tgApp?.HapticFeedback?.impactOccurred('light')
   render()
 })
@@ -145,7 +194,7 @@ let last = performance.now()
 setInterval(() => { const now = performance.now(); s.cash += income(s) * (now - last) / 1000; last = now; render() }, 250)
 setInterval(save, 5000)
 addEventListener('visibilitychange', save)
-tgApp?.ready(); tgApp?.expand()
+tgApp?.ready(); tgApp?.expand(); tgApp?.setHeaderColor?.('#0a0e16'); tgApp?.setBackgroundColor?.('#0a0e16')
 render()
 
 // Self-check: open with #test, results in the console.
